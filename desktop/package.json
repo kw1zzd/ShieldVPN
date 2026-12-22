@@ -1,0 +1,228 @@
+{
+  "name": "shieldvpn-desktop",
+  "version": "0.3.0",
+  "description": "ShieldVPN desktop client based on UltimaVLESS",
+  "homepage": "https://github.com/kw1zzd/ShieldVPN",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kw1zzd/ShieldVPN.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kw1zzd/ShieldVPN/issues"
+  },
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "typecheck:mobile": "tsc --noEmit -p mobile/tsconfig.json",
+    "test:mobile": "vitest run --config mobile/vitest.config.mts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "build:renderer": "vite build",
+    "build:kill-switch": "node scripts/build-kill-switch.mjs",
+    "build:electron": "npm run build:kill-switch && npm run typecheck && npm run build:renderer",
+    "check:codesign:win": "node -e \"if(!process.env.CSC_LINK||!process.env.CSC_KEY_PASSWORD){console.error('Missing CSC_LINK or CSC_KEY_PASSWORD');process.exit(1)};console.log('Code signing env OK')\"",
+    "package:win": "npm run build:electron && electron-builder --win --x64",
+    "package:win:signed": "npm run check:codesign:win && npm run build:electron && electron-builder --win --x64",
+    "package:portable": "npm run build:electron && electron-builder --win portable --x64",
+    "package:nsis": "npm run build:electron && electron-builder --win nsis --x64",
+    "package:all": "npm run build:electron && electron-builder --win nsis portable --x64",
+    "package:mac": "npm run build:electron && electron-builder --mac --x64 --arm64",
+    "package:mac:vpn": "npm run build:electron && node scripts/package-macos-vpn.mjs",
+    "package:linux": "npm run build:electron && electron-builder --linux --x64",
+    "build": "npm run package:win",
+    "build:portable": "npm run package:portable",
+    "build:nsis": "npm run package:nsis",
+    "build:all": "npm run package:all",
+    "build:mac": "npm run package:mac",
+    "build:linux": "npm run package:linux",
+    "build:only": "npm run build:electron",
+    "prepare:xray:win": "node scripts/prepare-xray-assets.mjs --platform win32 --arch x64",
+    "prepare:xray:mac": "node scripts/prepare-xray-assets.mjs --platform darwin",
+    "prepare:xray:linux": "node scripts/prepare-xray-assets.mjs --platform linux",
+    "dist": "npm run build",
+    "test": "vitest",
+    "test:ui": "vitest --ui",
+    "coverage": "vitest run --coverage",
+    "verify:yandex": "node scripts/verify-yandex-parse.mjs",
+    "verify:release:win": "node scripts/verify-release-config.mjs win",
+    "verify:release:linux": "node scripts/verify-release-config.mjs linux",
+    "verify:release:mac": "node scripts/verify-release-config.mjs mac",
+    "test:run": "vitest run --reporter=dot",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "verify:ci": "npm run typecheck && npm run lint && npm run test:run",
+    "site:dev": "npm --prefix website run dev",
+    "site:build": "npm --prefix website run build",
+    "site:generate": "npm --prefix website run generate",
+    "site:preview": "npm --prefix website run preview",
+    "generate": "npm --prefix website install --no-audit --no-fund && npm --prefix website run generate",
+    "electron:start": "electron .",
+    "electron:trace-deprecation": "electron --trace-deprecation .",
+    "build:shield": "npm run typecheck && npm run build:renderer"
+  },
+  "build": {
+    "appId": "ru.kwizzd.shieldvpn",
+    "productName": "ShieldVPN",
+    "copyright": "Copyright 2024-2026 UltimaVPN and ShieldVPN contributors",
+    "asar": true,
+    "directories": {
+      "output": "release/${version}",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/bin",
+        "to": "bin",
+        "filter": [
+          "xray.exe",
+          "ultima-wfp.exe",
+          "xray",
+          "geoip.dat",
+          "geosite.dat",
+          "wintun.dll",
+          "logo.ico",
+          "logo.icns",
+          "logo-256x256.png",
+          "LICENSE",
+          "UltimaVLESS-MIT.txt"
+        ]
+      }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "kw1zzd",
+        "repo": "ShieldVPN",
+        "releaseType": "release"
+      }
+    ],
+    "win": {
+      "forceCodeSigning": false,
+      "signAndEditExecutable": true,
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "resources/bin/logo.ico",
+      "artifactName": "${productName}-${version}-${arch}-${os}.${ext}",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "portable": {
+      "artifactName": "ShieldVPN-Portable.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "selectPerMachineByDefault": false,
+      "runAfterFinish": true,
+      "license": "installer-license.txt",
+      "installerIcon": "resources/bin/logo.ico",
+      "uninstallerIcon": "resources/bin/logo.ico",
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "menuCategory": "ShieldVPN",
+      "shortcutName": "ShieldVPN",
+      "uninstallDisplayName": "${productName}",
+      "artifactName": "ShieldVPN-Setup.exe",
+      "warningsAsErrors": false
+    },
+    "mac": {
+      "icon": "resources/bin/logo.icns",
+      "category": "public.app-category.utilities"
+    },
+    "linux": {
+      "maintainer": "UltimaVPN antyuhov2@gmail.com",
+      "icon": "resources/bin/logo-256x256.png",
+      "category": "Network",
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "extraFiles": [
+        {
+          "from": "build/linux/io.github.sliva_name.UltimaVLESS.metainfo.xml",
+          "to": "usr/share/metainfo/io.github.sliva_name.UltimaVLESS.metainfo.xml"
+        }
+      ]
+    }
+  },
+  "keywords": [
+    "electron",
+    "vpn",
+    "vless",
+    "reality",
+    "xray",
+    "xray-core",
+    "v2ray",
+    "vision",
+    "proxy",
+    "tun",
+    "desktop-vpn",
+    "windows-vpn",
+    "vpn-client"
+  ],
+  "author": "ShieldVPN contributors",
+  "license": "MIT",
+  "devDependencies": {
+    "@eslint-react/eslint-plugin": "^5.30.7",
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "globals": "^17.14.0",
+    "jsdom": "^31.0.1",
+    "prettier": "^3.10.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.4.0",
+    "vite-plugin-electron": "^1.2.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@grpc/grpc-js": "^1.14.7",
+    "@sentry/electron": "^8.5.0",
+    "clsx": "^2.1.1",
+    "country-flag-icons": "^1.6.20",
+    "electron-store": "^12.0.0",
+    "electron-updater": "^6.8.11",
+    "i18next": "^27.2.10",
+    "js-base64": "^3.9.8",
+    "lucide-react": "^1.84.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.3"
+  },
+  "productName": "ShieldVPN"
+}
