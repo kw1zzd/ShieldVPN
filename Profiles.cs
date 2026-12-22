@@ -7,7 +7,7 @@ using System.Web.Script.Serialization;
 using D=System.Collections.Generic.Dictionary<string,object>;
 
 public class Profile {
- public string Name,Source;
+ public string Name,Source; public bool Favorite;
  public D Node;
  public static string Decode(string s){
   s=s.Trim().Replace('-','+').Replace('_','/');
@@ -59,7 +59,7 @@ public class Profile {
   return n;
  }
  public static List<Profile> Read(string data,string source){
-  if(!data.Contains("://"))data=Decode(data);
+  if(!data.Contains("://"))data=Decode(string.Concat(data.Where(c=>!Char.IsWhiteSpace(c))));
   var result=new List<Profile>();
   foreach(string line in data.Split('\n').Take(2000)){
    try{string name;var node=NodeFrom(line.Trim(),out name);node["tag"]="vpn";
@@ -68,13 +68,26 @@ public class Profile {
   if(result.Count==0)throw new FormatException();
   return result;
  }
- public string Config(bool tun,bool ru){
+ public string Config(bool tun,bool ru,string key="",bool noQuic=false,bool dns=false,string domains="",string apps="",bool system=true){
   var rules=new List<object>();
+  if(tun){
+   rules.Add(new {action="sniff"});
+   if(dns)rules.Add(new {protocol="dns",action="hijack-dns"});
+  }
+  if(noQuic)rules.Add(new {network="udp",port=443,action="reject"});
+  if(!String.IsNullOrWhiteSpace(domains))rules.Add(new {domain_suffix=domains.Split(',').Select(x=>x.Trim()).Where(x=>x!="").ToArray(),outbound="direct"});
+  if(!String.IsNullOrWhiteSpace(apps))rules.Add(new {process_name=apps.Split(',').Select(x=>x.Trim()).Where(x=>x!="").ToArray(),outbound="direct"});
   rules.Add(new {ip_is_private=true,outbound="direct"});
   if(ru)rules.Add(new {domain_suffix=new[]{".ru",".su",".xn--p1ai"},outbound="direct"});
-  object input=new {type="mixed",listen="127.0.0.1",listen_port=17891,set_system_proxy=true};
-  if(tun)input=new {type="tun",address=new[]{"172.19.0.1/30"},auto_route=true,strict_route=true};
+  object input=new {type="mixed",listen="127.0.0.1",listen_port=17891,set_system_proxy=system};
+  if(tun)input=new {type="tun",address=new[]{"172.19.0.1/30","fd8a:77:19::1/126"},auto_route=true,strict_route=true};
   var route=new D{{"auto_detect_interface",true},{"rules",rules},{"final","vpn"}};
-  return new JavaScriptSerializer().Serialize(new {log=new {level="warn"},inbounds=new[]{input},outbounds=new object[]{Node,new {type="direct",tag="direct"}},route});
+  var cfg=new D{{"log",new {level="warn"}},{"inbounds",new[]{input}},{"outbounds",new object[]{Node,new {type="direct",tag="direct"}}},{"route",route}};
+  if(key!="")cfg["experimental"]=new {clash_api=new {external_controller="127.0.0.1:17892",secret=key}};
+  if(tun&&dns){
+   cfg["dns"]=new {servers=new object[]{new {type="local",tag="local"},new {type="https",tag="secure",server="1.1.1.1",detour="vpn"}},final="secure"};
+   route["default_domain_resolver"]="local";
+  }
+  return new JavaScriptSerializer().Serialize(cfg);
  }
 }

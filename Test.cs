@@ -9,7 +9,7 @@ class Test {
   if(list.Count!=links.Length)return 1;
   foreach(var p in list)foreach(bool tun in new[]{true,false}){
    var proc=Process.Start(new ProcessStartInfo(@"out\ShieldVPN\sing-box.exe","check -c stdin"){UseShellExecute=false,RedirectStandardInput=true});
-   proc.StandardInput.Write(p.Config(tun,true));proc.StandardInput.Close();proc.WaitForExit();if(proc.ExitCode!=0)return 2;
+   proc.StandardInput.Write(p.Config(tun,true,"testing",true,true,"example.com","game.exe"));proc.StandardInput.Close();proc.WaitForExit();if(proc.ExitCode!=0)return 2;
   }
   Console.WriteLine("12 configuration checks passed");return 0;
  }
