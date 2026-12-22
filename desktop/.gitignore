@@ -1,0 +1,36 @@
+node_modules
+dist
+dist-electron
+release
+release-portable
+.nuxt
+.output
+.idea/
+.DS_Store
+.env
+.env.*.local
+.cursor/*
+!.cursor/environment.json
+
+# Xray binaries and runtime assets
+resources/bin/*
+!resources/bin/.gitkeep
+!resources/bin/logo.ico
+!resources/bin/logo.icns
+!resources/bin/logo-256x256.png
+!resources/bin/logo.svg
+!resources/bin/LICENSE
+
+# Logs
+*.log
+logs/
+
+# Coverage reports
+coverage/
+
+!resources/bin/UltimaVLESS-MIT.txt
+preview-*/
+preview-*.txt
+/first-run.png
+/home.png
+/routing.png
