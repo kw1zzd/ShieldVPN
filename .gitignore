@@ -1,0 +1,6 @@
+out/
+vendor/
+profiles.dat*
+*.zip
+*.exe
+*.dll
